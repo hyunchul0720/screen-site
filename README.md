@@ -1,5 +1,8 @@
 # 럭키방충망 홈페이지 (Vercel 배포용)
 
+- 사이트 주소: https://screen-site-test11-4c4c1.vercel.app
+- 관리자 화면: https://screen-site-test11-4c4c1.vercel.app/admin
+
 빌드 과정이 없는 정적 사이트 + Vercel 서버리스 함수로 구성되어 있습니다.
 
 ```
