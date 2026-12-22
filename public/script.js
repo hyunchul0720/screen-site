@@ -19,6 +19,17 @@ function replaceText(from, to) {
   }
 }
 
+// 휴대폰에서는 네이버 블로그를 모바일 화면(m.blog.naver.com)으로 열기
+const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); // 아이패드
+function mobileBlogLinks() {
+  if (!isMobile) return;
+  document.querySelectorAll('a[href*="//blog.naver.com/"]').forEach((a) => {
+    a.href = a.href.replace('//blog.naver.com/', '//m.blog.naver.com/');
+  });
+}
+mobileBlogLinks();
+
 async function applySettings() {
   try {
     const res = await fetch('/api/settings');
@@ -47,6 +58,7 @@ async function applySettings() {
       const v = s[node.dataset.setting];
       if (v) node.textContent = v;
     });
+    mobileBlogLinks();
     if (contact.onChange) contact.onChange();
   } catch {
     /* 로컬 파일로 열었거나 서버 오류 — 기본값 유지 */
