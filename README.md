@@ -7,6 +7,7 @@ screen-site/
 ├─ public/                 # 정적 파일 (Vercel이 그대로 서빙)
 │  ├─ index.html           # 홈페이지
 │  ├─ styles.css / script.js / favicon.svg / robots.txt
+│  ├─ img/               # 시공 현장 사진
 │  └─ admin/               # 관리자 화면  →  https://도메인/admin
 ├─ api/
 │  ├─ quote.js             # POST /api/quote        견적 신청 접수

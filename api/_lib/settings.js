@@ -4,14 +4,14 @@ import { hasRedis, redis } from './redis.js';
 export const SETTINGS_KEY = 'settings';
 
 export const DEFAULT_SETTINGS = {
-  phone: '1588-0000',
-  sms: '010-0000-0000',
+  phone: '010-4582-4677',
+  sms: '010-4582-4677',
   kakaoUrl: 'https://pf.kakao.com/_XXXXXX',
-  blogUrl: 'https://blog.naver.com/',
-  hours: '평일 08:00–20:00 · 주말 09:00–18:00',
+  blogUrl: 'https://blog.naver.com/stylej7',
+  hours: '전화·문자로 편하게 문의해 주세요',
   ceo: 'OOO',
   bizNo: '000-00-00000',
-  address: '서울특별시 OO구 OO로 00',
+  address: '서울특별시 노원구',
 };
 
 const PHONE_RE = /^[0-9+\-\s()]{3,20}$/;
