@@ -422,3 +422,19 @@ h1,h2,h3{letter-spacing:-.04em}
 .mbar .btn.o{color:#fff;border-color:rgba(255,255,255,.5)}
 @media(max-width:600px){.pills .btn.line{flex:1 1 calc(33.3% - 10px);padding-inline:6px}}
 .pic,.case,.mcard,.qa,.steps li,.dbox,.qform,.res,.dcta,.box{border-radius:6px}
+
+/* 사진 배치: 전 버전 방식으로 (카드 띠·서비스 소개·3열 시공 현장) + 새 색감 */
+.hin{padding-bottom:clamp(130px,13vw,170px)}
+.card{border-radius:14px}
+.card i{background:var(--soft);color:var(--gt)}
+.card:hover{border-color:var(--mint)}
+.svc-band h2{font-weight:700}
+.pic{border-radius:14px}
+.tag{background:var(--soft);color:var(--gt)}
+.svc li::before{border-color:var(--gt)}
+.cases{background:var(--tint)}
+.cases .head a{color:var(--gt)}
+.case{border-radius:14px;overflow:hidden}
+.why{margin-top:0}
+@media(max-width:600px){.hero{min-height:0}.hin{padding-top:56px}}
+.fab a{width:64px;height:64px;font-size:11px}.fab svg{width:22px;height:22px}.fab .f3{width:40px;height:40px}

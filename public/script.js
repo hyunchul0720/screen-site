@@ -130,8 +130,8 @@ async function applySettings() {
   if (!reduce && 'IntersectionObserver' in window) {
     document.documentElement.classList.add('rvon');
     const groups = [
-      ['.why h2, .why p', 0], ['.chips li', .1], ['.reason figure', 0], ['.reason > div', .15], ['.tiles-band h2', 0], ['.tile', .06], ['.mesh-band .head', 0], ['.mcard', .1], ['.mesh-foot', 0],
-      ['.chead', 0], ['.track .case', .08], ['.chk .cgrid > div:first-child > h2, .chk .lead', 0],
+      ['.cards .card', .08], ['.svc-band .head', 0], ['.svc figure', 0], ['.svc > div', .15], ['.why h2, .why p', 0], ['.chips li', .1], ['.mesh-band .head', 0], ['.mcard', .1], ['.mesh-foot', 0],
+      ['.cases .head', 0], ['.grid .case', .08], ['.chk .cgrid > div:first-child > h2, .chk .lead', 0],
       ['.sy li', .05], ['.res', .1], ['#process h2, #process .lead', 0], ['.steps li', .18],
       ['#faq h2', 0], ['.qa', .07], ['.cg > *', .12], ['.dpage .back, .dpage .tag, .dpage h1, .dlead', .08], ['.dpage .pic', 0], ['.dbox', .15], ['.dnote', 0], ['.dcta', 0], ['.drel', 0]
     ];
@@ -218,17 +218,6 @@ async function applySettings() {
       btn.disabled = false;
       btn.innerHTML = btnHTML;
     }
-  });
-}
-
-// 시공 현장 슬라이더 화살표
-{
-  const track = document.querySelector('.track');
-  const step = () => (track.firstElementChild?.getBoundingClientRect().width || 300) + 14;
-  document.querySelector('.arrows .prev')?.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
-  document.querySelector('.arrows .next')?.addEventListener('click', () => {
-    const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
-    track.scrollTo({ left: end ? 0 : track.scrollLeft + step(), behavior: 'smooth' });
   });
 }
 
