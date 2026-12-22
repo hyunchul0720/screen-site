@@ -29,6 +29,7 @@
     <div class="brand"><img src="/favicon.svg" alt="" width="32" height="32"><div><strong>럭키방충망</strong><span>관리자</span></div></div>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-view="quotes" aria-selected="true">견적 관리 <b class="count" id="new-count" hidden></b></button>
+      <button class="tab" role="tab" data-view="clicks" aria-selected="false">광고 클릭 <b class="count warn" id="sus-count" hidden></b></button>
       <button class="tab" role="tab" data-view="settings" aria-selected="false">사이트 설정</button>
     </nav>
     <div class="top-actions">
@@ -55,6 +56,37 @@
       </div>
       <div class="list" id="list"></div>
       <p class="empty" id="empty" hidden>표시할 견적이 없습니다.</p>
+    </section>
+
+    <!-- 광고 클릭 -->
+    <section id="view-clicks" hidden>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="기간">
+          <button type="button" data-days="1" aria-pressed="true">오늘</button>
+          <button type="button" data-days="7" aria-pressed="false">7일</button>
+          <button type="button" data-days="30" aria-pressed="false">30일</button>
+          <button type="button" data-days="90" aria-pressed="false">90일</button>
+        </div>
+        <div class="toolbar-actions">
+          <label class="chk"><input type="checkbox" id="only-sus"> 의심 IP만 보기</label>
+          <button class="btn ghost sm" id="copy-sus">의심 IP 복사</button>
+          <button class="btn ghost sm" id="clicks-refresh">새로고침</button>
+          <button class="btn ghost sm" id="clicks-export">엑셀(CSV) 받기</button>
+        </div>
+      </div>
+      <div class="stats four" id="click-stats"></div>
+      <p class="hint rule">의심 기준: 같은 IP가 <b>하루 3번 이상</b> 광고로 들어왔거나, <b>2번 이상</b> 들어와서 매번 <b>10초 안에</b> 나가고 전화·문자·견적 신청을 하지 않은 경우. 휴대폰은 통신사 사정으로 IP를 여러 사람이 같이 쓰기도 하니, 등록 전에 기록을 한 번 확인해 주세요.</p>
+      <div class="list clicks" id="click-list"></div>
+      <p class="empty" id="click-empty" hidden>이 기간에 광고로 들어온 기록이 없습니다.</p>
+      <details class="panel help">
+        <summary>광고 클릭이 기록되게 하려면</summary>
+        <ol>
+          <li>네이버 검색광고 관리 화면에서 <b>자동 추적 URL 파라미터</b> 기능을 켜 주세요. 광고를 누른 주소에 검색어(n_query) 같은 값이 붙어서 들어옵니다.</li>
+          <li>또는 광고의 연결 URL 끝에 <code>?utm_source=naver&amp;utm_medium=cpc</code> 를 붙여도 기록됩니다.</li>
+          <li>의심 IP는 <b>의심 IP 복사</b>를 눌러 네이버 검색광고의 <b>광고 노출 제한 IP</b>에 붙여 넣고, 여기서 <b>등록함</b>을 눌러 표시해 두세요.</li>
+          <li>기록은 90일이 지나면 자동으로 지워집니다.</li>
+        </ol>
+      </details>
     </section>
 
     <!-- 사이트 설정 -->

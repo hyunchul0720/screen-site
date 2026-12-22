@@ -147,3 +147,51 @@ dialog::backdrop { background: rgba(21,25,28,.45); }
   dialog { padding: 20px 18px; }
   .detail-grid { grid-template-columns: 80px 1fr; }
 }
+
+/* 광고 클릭 */
+.tab .count.warn { background: var(--danger); }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: .86rem; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; color: var(--ink-2); font-weight: 600; padding-right: 4px; }
+.chk input { width: 16px; height: 16px; }
+.stats.four { grid-template-columns: repeat(4, 1fr); }
+.stat.static { cursor: default; }
+.hint.rule { margin: 0 0 12px; font-size: .84rem; line-height: 1.6; }
+.clicks .ipgrp { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; }
+.clicks .ipgrp.sus { border-color: #e2b4ad; box-shadow: inset 3px 0 0 var(--danger); }
+.clicks .iphead { display: grid; grid-template-columns: 1.4fr .6fr 1fr 1fr 1fr 1.6fr auto; gap: 10px; align-items: center; padding: 12px 16px; cursor: pointer; }
+.clicks .iphead.head { cursor: default; background: transparent; font-size: .78rem; color: var(--muted); font-weight: 600; padding-block: 6px; }
+.clicks .ip { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; font-size: .92rem; word-break: break-all; }
+.clicks .n { font-weight: 750; font-variant-numeric: tabular-nums; }
+.clicks small { color: var(--muted); }
+.clicks .why { color: var(--danger); font-weight: 600; font-size: .84rem; }
+.clicks .ok { color: var(--muted); font-size: .84rem; }
+.clicks .acts { display: flex; gap: 6px; }
+.clicks .acts .btn { height: 30px; padding: 0 10px; font-size: .78rem; }
+.clicks .acts .btn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.clicks table { width: 100%; border-collapse: collapse; font-size: .84rem; border-top: 1px solid var(--line); }
+.clicks th, .clicks td { text-align: left; padding: 8px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.clicks th { color: var(--muted); font-weight: 600; font-size: .78rem; background: var(--bg, #faf9f6); }
+.clicks tr:last-child td { border-bottom: 0; }
+.tagx { display: inline-block; font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #e7f3ec; color: #24704f; margin-right: 4px; }
+.panel.help { max-width: none; margin-top: 20px; padding: 16px 20px; }
+.panel.help summary { cursor: pointer; font-weight: 700; }
+.panel.help ol { margin: 12px 0 0; padding-left: 20px; line-height: 1.8; font-size: .9rem; }
+.panel.help code { background: var(--bg, #f4f2ec); padding: 1px 6px; border-radius: 6px; font-size: .84rem; }
+@media (max-width: 900px) {
+  .stats.four { grid-template-columns: repeat(2, 1fr); }
+  .clicks .iphead { grid-template-columns: 1fr auto; }
+  .clicks .iphead > :nth-child(n+3):not(.acts):not(.whycell) { display: none; }
+  .clicks .iphead .whycell { grid-column: 1 / -1; }
+  .clicks .iphead.head { display: none; }
+  .clicks table th:nth-child(4), .clicks table td:nth-child(4) { display: none; }
+  .toolbar { flex-wrap: wrap; }
+}
+@media (max-width: 900px) {
+  #view-clicks .toolbar-actions { flex-wrap: wrap; width: 100%; }
+  #view-clicks .chk { white-space: nowrap; width: 100%; }
+  #view-clicks .seg { width: 100%; }
+  #view-clicks .seg button { flex: 1; }
+  .clicks .iphead .acts { grid-column: 1 / -1; }
+}

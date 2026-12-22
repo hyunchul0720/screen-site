@@ -211,6 +211,7 @@ async function applySettings() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) throw new Error(json.error || '전송에 실패했습니다.');
       show('신청되었습니다. 확인하는 대로 연락드리겠습니다.', 'ok');
+      adClick.act('form');
       form.reset();
     } catch (err) {
       show(`${err.message} 전화(${contact.phone})나 문자로 문의해 주세요.`, 'err');
@@ -220,6 +221,65 @@ async function applySettings() {
     }
   });
 }
+
+// 광고 클릭 기록 (부정클릭 확인용)
+// 네이버 검색광고 '자동 추적 URL 파라미터'(n_query 등)나 utm 값이 붙은 주소로 들어왔을 때만 기록합니다.
+const adClick = (() => {
+  const AD_KEYS = ['n_media', 'n_query', 'n_rank', 'n_ad_group', 'n_ad', 'n_keyword', 'n_keyword_id', 'n_campaign_type',
+    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'keyword'];
+  const q = new URLSearchParams(location.search);
+  const params = {};
+  AD_KEYS.forEach((k) => { if (q.get(k)) params[k] = q.get(k).slice(0, 120); });
+  const medium = (params.utm_medium || '').toLowerCase();
+  const isNaver = Object.keys(params).some((k) => k.startsWith('n_')) || q.has('NaPm') || /naver/i.test(params.utm_source || '');
+  const isAd = isNaver || params.gclid || ['cpc', 'ppc', 'paid', 'ad', 'powerlink'].includes(medium);
+  if (!isAd || !location.protocol.startsWith('http')) return { act() {} };
+
+  const source = isNaver ? 'naver' : params.gclid ? 'google' : (params.utm_source || 'ad').slice(0, 20);
+  const started = Date.now();
+  const store = (() => { try { return sessionStorage; } catch { return null; } })();
+  const seenKey = `ad-click:${location.search}`;
+  let id = store?.getItem(seenKey) || null; // 새로고침은 새 클릭으로 세지 않음
+  const pending = [];
+
+  const send = (data, beacon = false) => {
+    const body = JSON.stringify(data);
+    if (beacon && navigator.sendBeacon) {
+      navigator.sendBeacon('/api/click', new Blob([body], { type: 'application/json' }));
+      return Promise.resolve(null);
+    }
+    return fetch('/api/click', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true })
+      .then((r) => r.json()).catch(() => null);
+  };
+
+  if (!id) {
+    send({ type: 'visit', source, params, referrer: document.referrer }).then((r) => {
+      if (!r?.id) return;
+      id = r.id;
+      store?.setItem(seenKey, id);
+      pending.splice(0).forEach((a) => send({ type: 'touch', id, action: a }));
+    });
+  }
+  const dwell = () => (Date.now() - started) / 1000;
+  addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && id) send({ type: 'touch', id, dwell: dwell() }, true);
+  });
+  addEventListener('pagehide', () => { if (id) send({ type: 'touch', id, dwell: dwell() }, true); });
+
+  const act = (action) => {
+    if (id) send({ type: 'touch', id, action, dwell: dwell() });
+    else pending.push(action);
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    const href = a.getAttribute('href');
+    if (href.startsWith('tel:')) act('tel');
+    else if (href.startsWith('sms:')) act('sms');
+    else if (href.includes('blog.naver.com')) act('blog');
+  });
+  return { act };
+})();
 
 document.getElementById('year').textContent = new Date().getFullYear();
 if (location.protocol.startsWith('http')) applySettings();

@@ -9,7 +9,7 @@ const STATUS = {
 };
 
 const $ = (id) => document.getElementById(id);
-const state = { quotes: [], filter: 'all', query: '', current: null };
+const state = { quotes: [], filter: 'all', query: '', current: null, clicks: [], blocked: {}, days: 1, onlySus: false, open: new Set() };
 
 function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
@@ -84,6 +84,7 @@ async function showApp(db) {
   $('view-login').hidden = true;
   $('view-app').hidden = false;
   $('db-banner').hidden = db;
+  loadClicks();
   await loadQuotes();
 }
 
@@ -91,7 +92,9 @@ function switchView(name) {
   document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.view === name)));
   $('view-quotes').hidden = name !== 'quotes';
   $('view-settings').hidden = name !== 'settings';
+  $('view-clicks').hidden = name !== 'clicks';
   if (name === 'settings') loadSettings();
+  if (name === 'clicks') loadClicks();
 }
 
 /* ---------------- 견적 ---------------- */
@@ -258,6 +261,156 @@ $('export').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
+/* ---------------- 광고 클릭 (부정클릭 확인) ---------------- */
+const ACTION_LABEL = { tel: '전화', sms: '문자', form: '견적 신청', blog: '블로그' };
+const SHORT = 10; // 초
+const dayKey = (iso) => new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10); // 한국 날짜
+const fmtDwell = (s) => (!s ? '-' : s < 60 ? `${s}초` : `${Math.floor(s / 60)}분 ${s % 60}초`);
+const placeOf = (c) => c.city || c.country || '-';
+
+function groupByIp(clicks) {
+  const map = new Map();
+  for (const c of clicks) {
+    if (!map.has(c.ip)) map.set(c.ip, []);
+    map.get(c.ip).push(c);
+  }
+  return [...map.entries()].map(([ip, list]) => {
+    const perDay = {};
+    list.forEach((c) => { const k = dayKey(c.at); perDay[k] = (perDay[k] || 0) + 1; });
+    const maxDay = Math.max(...Object.values(perDay));
+    const acted = list.some((c) => c.actions?.length);
+    const allShort = list.every((c) => (c.dwell || 0) < SHORT);
+    const reasons = [];
+    if (maxDay >= 3) reasons.push(`하루 ${maxDay}번 클릭`);
+    if (list.length >= 2 && allShort && !acted) reasons.push(`${list.length}번 모두 ${SHORT}초 안에 나감`);
+    const dwells = list.map((c) => c.dwell || 0).filter(Boolean);
+    return {
+      ip, list, last: list[0].at, acted, reasons,
+      devices: [...new Set(list.map((c) => c.device))].join(', '),
+      place: placeOf(list[0]),
+      avgDwell: dwells.length ? Math.round(dwells.reduce((a, b) => a + b, 0) / dwells.length) : 0,
+    };
+  }).sort((a, b) => (b.reasons.length > 0) - (a.reasons.length > 0) || b.list.length - a.list.length || b.last.localeCompare(a.last));
+}
+
+async function loadClicks() {
+  try {
+    const { clicks, blocked } = await api(`/api/admin/clicks?days=${state.days}`);
+    state.clicks = clicks;
+    state.blocked = blocked || {};
+    $('db-banner').hidden = true;
+  } catch (err) {
+    if (err.code === 'NO_DB') $('db-banner').hidden = false;
+    else if (err.message !== 'unauthorized') toast(err.message);
+    state.clicks = [];
+  }
+  renderClicks();
+}
+
+function suspicious(groups) {
+  return groups.filter((g) => g.reasons.length && !state.blocked[g.ip]);
+}
+
+function renderClicks() {
+  const groups = groupByIp(state.clicks);
+  const sus = suspicious(groups);
+  const stat = (label, n, c) => el('div', { class: 'stat static', style: c ? `--c:${c}` : null },
+    el('span', {}, c ? el('i') : null, label), el('strong', {}, n));
+  $('click-stats').replaceChildren(
+    stat('광고 클릭', state.clicks.length),
+    stat('서로 다른 IP', groups.length),
+    stat('의심 IP (미등록)', sus.length, 'var(--danger)'),
+    stat('상담으로 이어진 클릭', state.clicks.filter((c) => c.actions?.length).length, 'var(--s-done)'),
+  );
+  $('sus-count').hidden = sus.length === 0;
+  $('sus-count').textContent = sus.length;
+
+  const rows = state.onlySus ? groups.filter((g) => g.reasons.length) : groups;
+  $('click-empty').hidden = rows.length > 0;
+  $('click-list').hidden = rows.length === 0;
+  const head = el('div', { class: 'iphead head' },
+    el('div', {}, 'IP'), el('div', {}, '클릭'), el('div', {}, '마지막 클릭'), el('div', {}, '기기 · 지역'),
+    el('div', {}, '평균 머문 시간'), el('div', {}, '판정'), el('div'));
+  $('click-list').replaceChildren(head, ...rows.map((g) => {
+    const isOpen = state.open.has(g.ip);
+    const done = state.blocked[g.ip];
+    const toggle = () => { isOpen ? state.open.delete(g.ip) : state.open.add(g.ip); renderClicks(); };
+    const box = el('div', { class: `ipgrp${g.reasons.length && !done ? ' sus' : ''}` },
+      el('div', { class: 'iphead', tabindex: '0', role: 'button', 'aria-expanded': String(isOpen),
+        onclick: (e) => { if (!e.target.closest('button')) toggle(); },
+        onkeydown: (e) => { if (e.key === 'Enter') toggle(); } },
+        el('div', { class: 'ip' }, g.ip),
+        el('div', { class: 'n' }, `${g.list.length}번`),
+        el('div', {}, fmtDate(g.last)),
+        el('div', {}, g.devices, el('br'), el('small', {}, g.place)),
+        el('div', {}, fmtDwell(g.avgDwell)),
+        el('div', { class: 'whycell' },
+          g.reasons.length ? el('span', { class: 'why' }, g.reasons.join(' · ')) : el('span', { class: 'ok' }, g.acted ? '상담으로 이어짐' : '정상 범위'),
+          done ? el('small', {}, ` · ${fmtDate(done)} 네이버 등록`) : null),
+        el('div', { class: 'acts' },
+          el('button', { class: 'btn ghost', type: 'button', onclick: () => copyText(g.ip, 'IP를 복사했습니다.') }, '복사'),
+          el('button', { class: `btn ghost${done ? ' on' : ''}`, type: 'button', title: '네이버 광고 노출 제한 IP에 등록했으면 표시해 두세요',
+            onclick: () => markBlocked(g.ip, !done) }, done ? '등록됨' : '등록함'))),
+    );
+    if (isOpen) {
+      box.append(el('table', {},
+        el('thead', {}, el('tr', {}, ...['시각', '검색어', '머문 시간', '기기 · 유입', '상담 행동'].map((t) => el('th', {}, t)))),
+        el('tbody', {}, ...g.list.map((c) => el('tr', {},
+          el('td', {}, fmtDate(c.at, true)),
+          el('td', {}, c.keyword || '-', c.rank ? el('small', {}, ` · ${c.rank}위`) : null),
+          el('td', {}, fmtDwell(c.dwell)),
+          el('td', {}, `${c.device} · ${c.source || '-'}`, c.media ? el('small', {}, ` · ${c.media}`) : null),
+          el('td', {}, c.actions?.length ? c.actions.map((a) => el('span', { class: 'tagx' }, ACTION_LABEL[a] || a)) : '-'),
+        )))));
+    }
+    return box;
+  }));
+}
+
+async function copyText(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch { prompt('아래 내용을 복사해 주세요.', text); }
+}
+
+async function markBlocked(ip, blocked) {
+  try {
+    await api('/api/admin/clicks', { method: 'PATCH', body: JSON.stringify({ ip, blocked }) });
+    if (blocked) state.blocked[ip] = new Date().toISOString();
+    else delete state.blocked[ip];
+    renderClicks();
+    toast(blocked ? '네이버에 등록함으로 표시했습니다.' : '표시를 해제했습니다.');
+  } catch (err) {
+    if (err.message !== 'unauthorized') toast(err.message);
+  }
+}
+
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  state.days = Number(b.dataset.days);
+  document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  loadClicks();
+}));
+$('only-sus').addEventListener('change', (e) => { state.onlySus = e.target.checked; renderClicks(); });
+$('clicks-refresh').addEventListener('click', async () => { await loadClicks(); toast('새로고침했습니다.'); });
+$('copy-sus').addEventListener('click', () => {
+  const ips = suspicious(groupByIp(state.clicks)).map((g) => g.ip);
+  if (!ips.length) return toast('등록할 의심 IP가 없습니다.');
+  copyText(ips.join('\n'), `의심 IP ${ips.length}개를 복사했습니다.`);
+});
+$('clicks-export').addEventListener('click', () => {
+  if (!state.clicks.length) return toast('내보낼 기록이 없습니다.');
+  const header = ['시각', 'IP', '기기', '지역', '검색어', '순위', '유입', '매체', '캠페인', '광고그룹', '머문 시간(초)', '상담 행동', '브라우저 정보'];
+  const lines = state.clicks.map((c) => [
+    fmtDate(c.at, true), c.ip, c.device, placeOf(c), c.keyword, c.rank, c.source, c.media, c.campaign, c.adGroup,
+    c.dwell || 0, (c.actions || []).map((a) => ACTION_LABEL[a] || a).join(' '), c.ua,
+  ].map(csvCell).join(','));
+  const blob = new Blob(['\ufeff' + [header.map(csvCell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `광고클릭_${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
 /* ---------------- 설정 ---------------- */
 async function loadSettings() {
   const form = $('settings-form');
@@ -321,7 +474,9 @@ $('refresh').addEventListener('click', async () => { await loadQuotes(); toast('
 
 // 화면을 켜 두면 1분마다 새 견적 확인
 setInterval(() => {
-  if (!$('view-app').hidden && !$('view-quotes').hidden && !dialog.open && document.visibilityState === 'visible') loadQuotes();
+  if ($('view-app').hidden || dialog.open || document.visibilityState !== 'visible') return;
+  if (!$('view-quotes').hidden) loadQuotes();
+  else if (!$('view-clicks').hidden) loadClicks();
 }, 60_000);
 
 (async () => {
