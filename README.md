@@ -1,4 +1,4 @@
-# 더푸른홈케어 홈페이지 (Vercel 배포용)
+# 럭키방충망 홈페이지 (Vercel 배포용)
 
 빌드 과정이 없는 정적 사이트 + Vercel 서버리스 함수로 구성되어 있습니다.
 
@@ -7,6 +7,7 @@ screen-site/
 ├─ public/                 # 정적 파일 (Vercel이 그대로 서빙)
 │  ├─ index.html           # 홈페이지
 │  ├─ styles.css / script.js / favicon.svg / robots.txt
+│  ├─ img/               # 시공 현장 사진
 │  └─ admin/               # 관리자 화면  →  https://도메인/admin
 ├─ api/
 │  ├─ quote.js             # POST /api/quote        견적 신청 접수
