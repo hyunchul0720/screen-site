@@ -253,6 +253,14 @@ body.dopen #home{display:none}
 .tip{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;padding:14px 16px;border-radius:16px;background:var(--soft);font-size:15px}
 .tip svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--gt)}
 .tip a{color:var(--gt);font-weight:700}
+.fromchk{margin:0 0 18px;padding:16px 18px;border-radius:16px;background:var(--soft);border:1.5px solid var(--gt);font-size:15px;line-height:1.55}
+.fromchk .fc-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-bottom:8px}
+.fromchk .fc-top b{color:var(--gt)}
+.fromchk .fc-top span{font-size:14px;color:var(--mut)}
+.fromchk .fc-top a,.fromchk .fc-top button{color:var(--gt);font:inherit;font-weight:700;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.fromchk p{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;margin:4px 0 0}
+.fromchk .k{color:var(--mut);font-weight:700}
+.res .note.warn{color:#ffd66b;font-weight:700}
 .qform{background:var(--tint);border:1px solid var(--line);border-radius:24px;padding:28px}
 .qform .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 .qform label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}

@@ -118,7 +118,7 @@ function filtered() {
     if (state.filter === 'today' && !isToday(item.receivedAt)) return false;
     if (!['all', 'today'].includes(state.filter) && item.status !== state.filter) return false;
     if (!q) return true;
-    const hay = `${item.name} ${item.address} ${item.type} ${item.message} ${item.memo}`.toLowerCase();
+    const hay = `${item.name} ${item.address} ${item.type} ${item.message} ${item.symptoms || ''} ${item.memo}`.toLowerCase();
     return hay.includes(q) || (qDigits.length >= 3 && String(item.phone).replace(/[^0-9]/g, '').includes(qDigits));
   });
 }
@@ -193,6 +193,7 @@ function openDetail(id) {
     ['희망 일시', wishText(q)],
     ['요청 사항', q.message || '-'],
   ];
+  if (q.symptoms) fields.splice(5, 0, ['증상 체크', q.symptoms], ['추천 시공', q.recommend || '-']);
   if (q.updatedAt) fields.push(['최근 수정', fmtDate(q.updatedAt, true)]);
   $('d-fields').replaceChildren(...fields.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
   $('d-status').value = q.status || 'new';
@@ -248,10 +249,10 @@ function csvCell(v) {
 $('export').addEventListener('click', () => {
   const rows = filtered();
   if (rows.length === 0) return toast('내보낼 견적이 없습니다.');
-  const header = ['접수일시', '상태', '이름', '연락처', '품목', '창 개수', '주소', '희망 날짜', '희망 시간', '요청 사항', '메모'];
+  const header = ['접수일시', '상태', '이름', '연락처', '품목', '창 개수', '주소', '희망 날짜', '희망 시간', '증상 체크', '추천 시공', '요청 사항', '메모'];
   const lines = rows.map((q) => [
     fmtDate(q.receivedAt, true), STATUS[q.status]?.label, q.name, q.phone, q.type, q.count,
-    q.address, q.date, q.time, q.message, q.memo,
+    q.address, q.date, q.time, q.symptoms, q.recommend, q.message, q.memo,
   ].map(csvCell).join(','));
   const blob = new Blob(['﻿' + [header.map(csvCell).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `견적목록_${new Date().toISOString().slice(0, 10)}.csv` });

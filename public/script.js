@@ -85,41 +85,51 @@ async function applySettings() {
   };
   const boxes = [...document.querySelectorAll('.sy input')];
   const rec = document.getElementById('rec');
-  const msg = document.getElementById('msg');
-  const area = document.getElementById('area');
-  const sms = document.getElementById('smsGo');
-  const cp = document.getElementById('copyGo');
+  const go = document.getElementById('toQuote');
+  const note = document.getElementById('toQuoteNote');
+  const noteText = note.textContent;
+  const TYPE = { mesh: '방충망 교체', mohair: '샷시 모헤어 교체', handle: '창문 손잡이·크리센트 교체' };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const setSms = () => { sms.href = 'sms:' + contact.sms + '?&body=' + encodeURIComponent(msg.value); };
-  const update = () => {
+  // 지금 고른 증상과 추천 시공
+  const result = () => {
     const on = boxes.filter(b => b.checked);
     const keys = [...new Set(on.flatMap(b => b.dataset.s.split(' ')))];
-    const draft = on.some(b => b.dataset.w);
-    const items = keys.map(k => `<li><b>${esc(SV[k].n)}</b><span>${esc(SV[k].d)}</span></li>`);
-    if (draft) items.unshift('<li><b>외풍차단 점검</b><span>바람이 들어오는 곳을 현장에서 함께 확인</span></li>');
-    rec.innerHTML = items.length ? items.join('') : '<li class="empty">해당하는 증상을 골라 주세요. 잘 모르겠으면 창문 사진만 보내주셔도 됩니다.</li>';
-    const lines = ['안녕하세요, 럭키방충망 홈페이지 보고 연락드립니다.'];
-    if (on.length) lines.push('증상: ' + on.map(b => b.nextElementSibling.textContent.trim()).join(', '));
-    if (keys.length) lines.push('문의: ' + keys.map(k => SV[k].n).join(', '));
-    lines.push('지역: ' + area.value.trim());
-    lines.push('창문 사진 함께 보내드립니다.');
-    msg.value = lines.join('\n');
-    setSms();
+    const recs = keys.map(k => SV[k]);
+    if (on.some(b => b.dataset.w)) recs.unshift({ n: '외풍차단 점검', d: '바람이 들어오는 곳을 현장에서 함께 확인' });
+    return {
+      symptoms: on.map(b => b.nextElementSibling.textContent.trim()),
+      recommend: recs.map(r => r.n),
+      recs,
+      type: keys.length === 1 ? TYPE[keys[0]] : keys.length > 1 ? '여러 품목 함께' : ''
+    };
+  };
+  const update = () => {
+    const r = result();
+    rec.innerHTML = r.recs.length
+      ? r.recs.map(x => `<li><b>${esc(x.n)}</b><span>${esc(x.d)}</span></li>`).join('')
+      : '<li class="empty">해당하는 증상을 골라 주세요. 잘 모르겠으면 바로 견적 신청서를 남기거나 창문 사진을 문자로 보내주셔도 됩니다.</li>';
+    note.textContent = noteText;
+    note.classList.remove('warn');
   };
   boxes.forEach(b => b.addEventListener('change', update));
-  area.addEventListener('input', update);
-  msg.addEventListener('input', setSms);
-  cp.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(msg.value); cp.textContent = '복사했어요'; }
-    catch (e) { msg.focus(); msg.select(); cp.textContent = '선택됨, 직접 복사해 주세요'; }
-    setTimeout(() => { cp.textContent = '문구 복사'; }, 2200);
+  go.addEventListener('click', (e) => {
+    const r = result();
+    if (!r.symptoms.length) {
+      e.preventDefault();
+      note.textContent = '증상을 하나 이상 골라 주세요. 증상 없이 바로 신청하셔도 됩니다.';
+      note.classList.add('warn');
+      return;
+    }
+    // 견적 신청서에 결과 넘기기 (아래 견적 신청서 코드가 받음)
+    document.getElementById('quote').dispatchEvent(new CustomEvent('symptoms', { detail: r }));
   });
   update();
-  contact.onChange = setSms;
 }
 {
   const pages = [...document.querySelectorAll('.dpage')];
   const route = () => {
+    // 예전 주소(#d-r-mohair)는 하나로 합친 모헤어 페이지로
+    if (location.hash === '#d-r-mohair') history.replaceState(null, '', '#d-mohair');
     const id = decodeURIComponent(location.hash.slice(1));
     const pg = pages.find(p => p.id === id);
     const was = document.body.classList.contains('dopen');
@@ -177,7 +187,7 @@ async function applySettings() {
     'd-fine': '미세방충망', 'd-blacksten': '블랙스텐 방충망', 'd-pet': '반려동물 방충망',
     'd-roll': '현관 방충망 (롤·주름·방범)', 'd-pleat': '현관 방충망 (롤·주름·방범)',
     'd-guard': '현관 방충망 (롤·주름·방범)', 'd-folding': '현관 방충망 (롤·주름·방범)',
-    'd-mohair': '샷시 모헤어 교체', 'd-r-mohair': '샷시 모헤어 교체', 'd-draft': '외풍차단',
+    'd-mohair': '샷시 모헤어 교체', 'd-draft': '외풍차단',
     'd-r-handle': '창문 손잡이·크리센트 교체', 'd-r-crescent': '창문 손잡이·크리센트 교체',
     'd-r-roller': '창문 바퀴(롤러) 교체', 'd-sash': '샷시 수리',
   };
@@ -206,6 +216,20 @@ async function applySettings() {
 
   const show = (text, type) => { msg.textContent = text; msg.className = `form-msg ${type}`; };
 
+  // 증상 체크에서 넘어온 결과 (다시 입력하지 않도록 자동으로 채움)
+  const fc = document.getElementById('fromchk');
+  const setFromCheck = (r) => {
+    const has = !!(r && r.symptoms.length);
+    fc.hidden = !has;
+    form.elements.symptoms.value = has ? r.symptoms.join(', ') : '';
+    form.elements.recommend.value = has ? r.recommend.join(', ') : '';
+    document.getElementById('fcSym').textContent = form.elements.symptoms.value;
+    document.getElementById('fcRec').textContent = form.elements.recommend.value || '현장 확인 후 안내';
+    if (has && r.type) form.elements.type.value = r.type;
+  };
+  form.addEventListener('symptoms', (e) => setFromCheck(e.detail));
+  document.getElementById('fromchkClear').addEventListener('click', () => setFromCheck(null));
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!form.reportValidity()) return;
@@ -225,6 +249,7 @@ async function applySettings() {
       show('신청되었습니다. 확인하는 대로 연락드리겠습니다.', 'ok');
       adClick.act('form');
       form.reset();
+      setFromCheck(null);
     } catch (err) {
       show(`${err.message} 전화(${contact.phone})나 문자로 문의해 주세요.`, 'err');
     } finally {
