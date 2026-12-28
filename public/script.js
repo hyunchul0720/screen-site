@@ -128,6 +128,8 @@ async function applySettings() {
 {
   const pages = [...document.querySelectorAll('.dpage')];
   const route = () => {
+    // 예전 주소(#d-r-mohair)는 하나로 합친 모헤어 페이지로
+    if (location.hash === '#d-r-mohair') history.replaceState(null, '', '#d-mohair');
     const id = decodeURIComponent(location.hash.slice(1));
     const pg = pages.find(p => p.id === id);
     const was = document.body.classList.contains('dopen');
@@ -185,7 +187,7 @@ async function applySettings() {
     'd-fine': '미세방충망', 'd-blacksten': '블랙스텐 방충망', 'd-pet': '반려동물 방충망',
     'd-roll': '현관 방충망 (롤·주름·방범)', 'd-pleat': '현관 방충망 (롤·주름·방범)',
     'd-guard': '현관 방충망 (롤·주름·방범)', 'd-folding': '현관 방충망 (롤·주름·방범)',
-    'd-mohair': '샷시 모헤어 교체', 'd-r-mohair': '샷시 모헤어 교체', 'd-draft': '외풍차단',
+    'd-mohair': '샷시 모헤어 교체', 'd-draft': '외풍차단',
     'd-r-handle': '창문 손잡이·크리센트 교체', 'd-r-crescent': '창문 손잡이·크리센트 교체',
     'd-r-roller': '창문 바퀴(롤러) 교체', 'd-sash': '샷시 수리',
   };
