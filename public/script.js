@@ -144,6 +144,20 @@ async function applySettings() {
       if (el && was) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'instant' }));
     }
   };
+  // 상세 페이지의 '…로' 돌아가기 링크를 들어온 곳에 맞추기 (예: 샷시 리폼에서 연 모헤어 페이지)
+  const BACK = { service: '시공 서비스로', mesh: '방충망 종류로', door: '현관 방충망으로', reform: '샷시 리폼으로' };
+  pages.forEach(p => { const b = p.querySelector('.back'); if (b) b.dataset.orig = b.getAttribute('href') + '|' + b.textContent; });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#d-"]');
+    const pg = a && pages.find(p => '#' + p.id === a.getAttribute('href'));
+    const back = pg && pg.querySelector('.back');
+    if (!back) return;
+    let from = a.closest('section[id]')?.id;
+    if (a.closest('#mnav')) from = a.closest('details')?.querySelector('.sub a')?.getAttribute('href').slice(1);
+    const [href, text] = back.dataset.orig.split('|');
+    if (BACK[from]) { back.href = '#' + from; back.textContent = BACK[from]; }
+    else if (!a.closest('.dpage')) { back.href = href; back.textContent = text; }
+  });
   addEventListener('hashchange', route);
   route();
 }
