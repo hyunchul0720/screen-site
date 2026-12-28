@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { hasRedis } from './_lib/redis.js';
 import { saveQuote } from './_lib/quotes.js';
 
-const MAX_LEN = { name: 40, phone: 20, type: 40, count: 3, address: 100, date: 10, time: 20, message: 1000 };
+const MAX_LEN = { name: 40, phone: 20, type: 40, count: 3, address: 100, date: 10, time: 20, message: 1000, symptoms: 400, recommend: 200 };
 
 function clean(value, max) {
   return String(value ?? '').trim().slice(0, max);
@@ -61,6 +61,7 @@ export default async function handler(req, res) {
     `• 품목: ${quote.type || '-'}${quote.count ? ` (창 ${quote.count}개)` : ''}\n` +
     `• 주소: ${quote.address}\n` +
     `• 희망 일시: ${quote.date || '날짜 무관'} / ${quote.time || '시간 무관'}\n` +
+    (quote.symptoms ? `• 증상 체크: ${quote.symptoms}\n• 추천 시공: ${quote.recommend || '-'}\n` : '') +
     `• 요청사항: ${quote.message || '-'}`;
 
   const webhook = process.env.QUOTE_WEBHOOK_URL;
